@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:weather_app/apptheme.dart';
 import 'package:weather_app/assets/provider/weather_provider.dart';
 import 'package:weather_app/style.dart';
 
@@ -14,6 +16,10 @@ class MyHomePage extends StatefulWidget {
 
 class _MyHomePageState extends State<MyHomePage> {
   final _emailcontroller = TextEditingController();
+  String _getDayName(DateTime date) {
+    final days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    return days[date.weekday - 1];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,15 +60,21 @@ class _MyHomePageState extends State<MyHomePage> {
               ),
             ),
             child: TextField(
-              onChanged: (value) {
-                setState(() {});
+              onChanged: (value) async {
                 if (value.length > 2) {
-                  weatherProvider.searchLocations(value);
-                  print(weatherProvider.locations);
-                  weatherProvider
-                      .getWeatherForLocation(weatherProvider.locations[0]);
+                  setState(() {}); // Show loading if needed
+                  await weatherProvider
+                      .searchLocations(value); // Wait for search
 
-                  print('oooooyoooo');
+                  // Now check if locations exist before accessing
+                  if (weatherProvider.locations.isNotEmpty) {
+                    weatherProvider
+                        .getWeatherForLocation(weatherProvider.locations[0]);
+                    print(
+                        'Location found: ${weatherProvider.locations[0].name}');
+                  } else {
+                    print('No locations found');
+                  }
                 }
               },
               textAlignVertical: TextAlignVertical.center,
@@ -110,8 +122,18 @@ class _MyHomePageState extends State<MyHomePage> {
           ),
           Consumer(builder: (context, WeatherProvider provider, child) {
             if (provider.isLoading) {
-              return const Center(
-                child: CircularProgressIndicator(),
+              return const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    height: 150,
+                  ),
+                  Center(
+                    child: CircularProgressIndicator(
+                      color: Apptheme.primary,
+                    ),
+                  ),
+                ],
               );
             } else if (provider.error != null) {
               return Center(
@@ -193,22 +215,22 @@ class _MyHomePageState extends State<MyHomePage> {
                                   color: container_color,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
-                                child: const Padding(
-                                  padding: EdgeInsets.all(20),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(20),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Text(
+                                      const Text(
                                         'Feels like',
                                         style: TextStyle(
                                             color: Colors.white, fontSize: 20),
                                       ),
                                       Text(
-                                        '60',
-                                        style: TextStyle(
+                                        '${value.currentWeather?.temperature}°',
+                                        style: const TextStyle(
                                             color: Colors.white, fontSize: 40),
                                       ),
                                     ],
@@ -221,22 +243,22 @@ class _MyHomePageState extends State<MyHomePage> {
                                   color: container_color,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
-                                child: const Padding(
-                                  padding: EdgeInsets.all(20),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(20),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Text(
+                                      const Text(
                                         'Humidity',
                                         style: TextStyle(
                                             color: Colors.white, fontSize: 20),
                                       ),
                                       Text(
-                                        '46%',
-                                        style: TextStyle(
+                                        '${value.currentWeather?.humidity}%',
+                                        style: const TextStyle(
                                             color: Colors.white, fontSize: 40),
                                       ),
                                     ],
@@ -249,23 +271,23 @@ class _MyHomePageState extends State<MyHomePage> {
                                   color: container_color,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
-                                child: const Padding(
-                                  padding: EdgeInsets.all(20),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(20),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Text(
+                                      const Text(
                                         'Wind',
                                         style: TextStyle(
                                             color: Colors.white, fontSize: 20),
                                       ),
                                       Text(
-                                        '9 mph',
-                                        style: TextStyle(
-                                            color: Colors.white, fontSize: 40),
+                                        '${value.currentWeather?.windSpeed}mph',
+                                        style: const TextStyle(
+                                            color: Colors.white, fontSize: 25),
                                       ),
                                     ],
                                   ),
@@ -277,22 +299,22 @@ class _MyHomePageState extends State<MyHomePage> {
                                   color: container_color,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
-                                child: const Padding(
-                                  padding: EdgeInsets.all(20),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(20),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     mainAxisAlignment:
                                         MainAxisAlignment.spaceBetween,
                                     children: [
-                                      Text(
+                                      const Text(
                                         'Precipitation',
                                         style: TextStyle(
                                             color: Colors.white, fontSize: 20),
                                       ),
                                       Text(
-                                        'O in',
-                                        style: TextStyle(
+                                        '${value.currentWeather?.weatherCode}°',
+                                        style: const TextStyle(
                                             color: Colors.white, fontSize: 40),
                                       ),
                                     ],
@@ -327,11 +349,45 @@ class _MyHomePageState extends State<MyHomePage> {
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
                         itemBuilder: (context, index) {
+                          final forecast =
+                              provider.currentWeather!.dailyForecast[index];
                           return Container(
                             height: 100,
                             decoration: BoxDecoration(
                               color: container_color,
                               borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.all(8.0),
+                              child: Column(
+                                children: [
+                                  const SizedBox(
+                                    height: 10,
+                                  ),
+                                  Text(
+                                    _getDayName(forecast.date),
+                                    style: const TextStyle(
+                                        color: Colors.white, fontSize: 20),
+                                  ),
+                                  const Spacer(),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        '${forecast.maxTemp.round()}°',
+                                        style: const TextStyle(
+                                            color: Colors.white, fontSize: 20),
+                                      ),
+                                      Text(
+                                        '${forecast.minTemp.round()}°',
+                                        style: const TextStyle(
+                                            color: Colors.white, fontSize: 20),
+                                      )
+                                    ],
+                                  )
+                                ],
+                              ),
                             ),
                           );
                         }),
@@ -347,17 +403,18 @@ class _MyHomePageState extends State<MyHomePage> {
                         padding: const EdgeInsets.all(20.0),
                         child: Column(
                           children: [
-                            const Row(
+                            Row(
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                Text(
+                                const Text(
                                   "Hourly forecast",
                                   style: TextStyle(color: Colors.white),
                                 ),
                                 Custombutton(
                                   show: false,
                                   c: contain,
-                                  mytext: "Tuesday",
+                                  mytext: _getDayName(provider
+                                      .currentWeather!.hourlyForecast[0].time),
                                 )
                               ],
                             ),
@@ -370,8 +427,8 @@ class _MyHomePageState extends State<MyHomePage> {
                               itemCount: provider
                                   .currentWeather?.hourlyForecast.length,
                               itemBuilder: (context, index) {
-                                var hour =
-                                    provider.currentWeather?.hourlyForecast;
+                                var hour = provider
+                                    .currentWeather!.hourlyForecast[index];
                                 return Container(
                                   margin: const EdgeInsets.only(bottom: 10),
                                   height: 50,
@@ -384,18 +441,19 @@ class _MyHomePageState extends State<MyHomePage> {
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 20.0, vertical: 8),
                                         child: Text(
-                                          '${hour?.first}PM',
+                                          DateFormat('h:mm a')
+                                              .format(hour.time),
                                           style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 15),
                                         ),
                                       ),
                                       const Spacer(),
-                                      const Padding(
-                                        padding: EdgeInsets.all(8.0),
+                                      Padding(
+                                        padding: const EdgeInsets.all(8.0),
                                         child: Text(
-                                          '60°',
-                                          style: TextStyle(
+                                          ' ${hour.temperature}°',
+                                          style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 15),
                                         ),

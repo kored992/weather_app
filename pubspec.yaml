@@ -37,9 +37,9 @@ dependencies:
   dio: ^5.9.0
   provider: ^6.1.5+1
   geocoding: ^4.0.0
+  intl: ^0.18.0
 
   open_meteo: ^2.1.8
-  
 
 dev_dependencies:
   flutter_test:
